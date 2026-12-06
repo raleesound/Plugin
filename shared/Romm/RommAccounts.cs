@@ -117,6 +117,12 @@ public sealed class RommAccounts
         }
     }
 
+    /// <summary>
+    /// Raised when a user's link is made or removed, so what was read with the old link (their
+    /// favorites and collections) is dropped rather than shown for the new one.
+    /// </summary>
+    public event Action<Guid>? LinkChanged;
+
     public RommAccountStatus Unlink(Guid userId)
     {
         _pending.TryRemove(userId, out _);
@@ -127,6 +133,7 @@ public sealed class RommAccounts
             File.Delete(path);
         }
 
+        LinkChanged?.Invoke(userId);
         return Status(userId, _settings(), null);
     }
 
@@ -179,6 +186,7 @@ public sealed class RommAccounts
 
             Save(userId, new StoredAccount { BaseUrl = settings.BaseUrl, Token = token, Username = username });
             Forget(userId, pending);
+            LinkChanged?.Invoke(userId);
             return null;
         }
 

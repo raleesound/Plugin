@@ -76,6 +76,11 @@ public sealed class RommSource
         _loadOverride = loadOverride;
         Accounts = accountsFolder == null ? null : new RommAccounts(settings, httpClient, accountsFolder);
         Favorites = Accounts == null ? null : new RommFavorites(this);
+        if (Accounts != null)
+        {
+            // What was read with an old link must not show for a new one.
+            Accounts.LinkChanged += userId => Favorites?.Forget(userId);
+        }
     }
 
     public RommAccounts? Accounts { get; }

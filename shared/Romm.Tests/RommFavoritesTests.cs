@@ -83,15 +83,32 @@ public sealed class RommFavoritesTests : IDisposable
         Assert.Equal(2, _romm.Calls);
     }
 
-    private RommFavorites Favorites()
+    [Fact]
+    public async Task ARelinkDropsWhatTheOldLinkRead()
     {
-        var source = new RommSource(
-            () => RommSettings.From(BaseUrl, "rmm_admin", LibraryId),
-            () => new HttpClient(_romm),
-            RommTestRules.Rules,
-            accountsFolder: _folder);
-        return new RommFavorites(source, () => _now);
+        // Linking the same user to another RomM account must not show the old account's
+        // favorites for the rest of the cache's life.
+        Link();
+        var source = Source();
+        var favorites = source.Favorites!;
+        await favorites.IdsAsync(User, CancellationToken.None);
+
+        source.Accounts!.Unlink(User);
+        await source.Accounts.StartLinkAsync(User, CancellationToken.None);
+        Assert.True((await source.Accounts.StatusAsync(User, CancellationToken.None)).Linked);
+        await favorites.IdsAsync(User, CancellationToken.None);
+
+        Assert.Equal(2, _romm.Listings);
+        Assert.Equal("Bearer rmm_relinked", _romm.LastAuthorization);
     }
+
+    private RommSource Source() => new RommSource(
+        () => RommSettings.From(BaseUrl, "rmm_admin", LibraryId),
+        () => new HttpClient(_romm),
+        RommTestRules.Rules,
+        accountsFolder: _folder);
+
+    private RommFavorites Favorites() => new RommFavorites(Source(), () => _now);
 
     private void Link()
     {
@@ -111,12 +128,27 @@ public sealed class RommFavoritesTests : IDisposable
 
         public int Calls { get; private set; }
 
+        public int Listings { get; private set; }
+
         public string LastQuery { get; private set; } = string.Empty;
 
         public string? LastAuthorization { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/api/auth/device/init":
+                    return Json("""{ "device_code": "dev", "user_code": "ABCD1234", "verification_path": "/pair/device", "verification_path_complete": "/pair/device?code=ABCD1234", "expires_in": 600, "interval": 5 }""");
+                case "/api/auth/device/token":
+                    return Json("""{ "access_token": "rmm_relinked", "device_id": "d1", "scopes": [] }""");
+                case "/api/users/me":
+                    return Json("""{ "username": "other" }""");
+                case "/api/roms":
+                    Listings++;
+                    break;
+            }
+
             Calls++;
             LastQuery = request.RequestUri!.Query;
             LastAuthorization = request.Headers.Authorization?.ToString();
@@ -128,10 +160,13 @@ public sealed class RommFavoritesTests : IDisposable
             const string body = """
                 { "items": [], "total": 3, "rom_id_index": [3, 1, 2] }
                 """;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            return Json(body);
+        }
+
+        private static Task<HttpResponseMessage> Json(string body) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
             });
-        }
     }
 }
