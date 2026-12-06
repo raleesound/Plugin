@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "8c5d0e91-4f2a-4b6d-9e3f-1a7c8d9e0f2b",
+    "name": "Moonbase",
+    "description": "Interim Moonbase build: upstream 3.1.1 plus Moonfin-Client/Plugin#454.",
+    "overview": "Moonfin server plugin (interim game-library ACL build)",
+    "owner": "RadicalMuffinMan",
+    "category": "General",
+    "versions": [
+      {
+        "version": "3.1.1.900",
+        "changelog": "Upstream 3.1.1 plus #454 (game library access).",
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://github.com/raleesound/Plugin/releases/download/interim-3.1.1.900/Moonfin.Server-3.1.1.900.zip",
+        "checksum": "224A76B7709A61631B70BA2EB58630E2",
+        "timestamp": "2026-12-06T19:17:34Z"
+      }
+    ]
+  }
+]
